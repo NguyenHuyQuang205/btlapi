@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản Lý Lịch Khám</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; padding: 20px; background-color: #f0f2f5; }
+        h1 { color: #1a1a1a; text-align: center; margin-bottom: 30px; }
+        
+        /* Form Styling */
+        .form-container {
+            background: white; padding: 25px; border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1); max-width: 700px; margin: 0 auto 30px;
+        }
+        .form-row { display: flex; gap: 15px; margin-bottom: 15px; }
+        .form-group { flex: 1; }
+        
+        label { display: block; font-weight: 600; margin-bottom: 5px; color: #555; }
+        input, select { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box; font-size: 14px; }
+        input:focus, select:focus { border-color: #007bff; outline: none; }
+
+        /* Buttons */
+        .btn-save { background: #28a745; color: white; border: none; padding: 12px 20px; cursor: pointer; border-radius: 5px; width: 100%; font-size: 16px; font-weight: bold; transition: 0.3s; }
+        .btn-save:hover { background: #218838; }
+        .btn-cancel { background: #6c757d; color: white; border: none; padding: 8px 15px; cursor: pointer; border-radius: 5px; margin-top: 10px; width: 100%; display: none; }
+        
+        /* Table Styling */
+        table { width: 100%; border-collapse: collapse; background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        th, td { padding: 15px; text-align: left; border-bottom: 1px solid #eee; }
+        th { background-color: #007bff; color: white; text-transform: uppercase; font-size: 14px; }
+        tr:hover { background-color: #f8f9fa; }
+        
+        /* Status Badges */
+        .status-badge { padding: 5px 10px; border-radius: 15px; font-size: 12px; font-weight: bold; color: white; }
+        .status-true { background-color: #28a745; } /* Xanh */
+        .status-false { background-color: #dc3545; } /* Đỏ */
+
+        /* Actions */
+        .btn-edit { background: #ffc107; border: none; padding: 6px 12px; cursor: pointer; border-radius: 4px; color: #333; font-weight: bold; }
+        .btn-delete { background: #ff4d4d; color: white; border: none; padding: 6px 12px; cursor: pointer; border-radius: 4px; margin-left: 5px; }
+    </style>
+</head>
+<body>
+
+    <h1>QUẢN LÝ LỊCH KHÁM BỆNH</h1>
+
+    <div class="form-container">
+        <h3 id="formTitle" style="margin-top: 0;">Thêm Lịch Mới</h3>
+        <input type="hidden" id="scheduleId"> <div class="form-row">
+            <div class="form-group">
+                <label>ID Bác sĩ (Doctor ID):</label>
+                <input type="number" id="doctorId" placeholder="Nhập ID Bác sĩ (VD: 1, 2...)">
+            </div>
+            <div class="form-group">
+                <label>Ngày khám:</label>
+                <input type="date" id="date">
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label>Khung giờ (TimeSlot):</label>
+                <input type="text" id="timeSlot" placeholder="VD: 08:00 - 09:00">
+            </div>
+            <div class="form-group">
+                <label>Trạng thái:</label>
+                <select id="isAvailable">
+                    <option value="true">Còn trống (Available)</option>
+                    <option value="false">Đã đặt / Bận (Booked)</option>
+                </select>
+            </div>
+        </div>
+
+        <div style="margin-top: 20px;">
+            <button class="btn-save" onclick="handleSave()">LƯU LỊCH TRÌNH</button>
+            <button class="btn-cancel" id="btnCancel" onclick="resetForm()">Hủy bỏ</button>
+        </div>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th style="width: 50px;">ID</th>
+                <th>Bác Sĩ</th>
+                <th>Ngày</th>
+                <th>Khung Giờ</th>
+                <th>Trạng Thái</th>
+                <th style="width: 150px;">Thao tác</th>
+            </tr>
+        </thead>
+        <tbody id="tableBody">
+            </tbody>
+    </table>
+
+    <script>
+        const API_URL = 'http://localhost:3000/api/schedules';
+
+        // 1. Lấy danh sách lịch
+        async function getSchedules() {
+            try {
+                const res = await fetch(API_URL);
+                const data = await res.json();
+                renderTable(data);
+            } catch (error) {
+                console.error("Lỗi:", error);
+                // alert("Chưa bật Backend hoặc sai đường dẫn!");
+            }
+        }
+
+        // 2. Hiển thị dữ liệu lên bảng
+        function renderTable(list) {
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = '';
+
+            list.forEach(item => {
+                // Lấy tên bác sĩ an toàn (đề phòng null)
+                const doctorName = item.Doctor && item.Doctor.User ? item.Doctor.User.FullName : `Doctor ID: ${item.DoctorId}`;
+                
+                // Xử lý trạng thái hiển thị
+                const statusText = item.IsAvailable ? "Còn trống" : "Đã đặt / Bận";
+                const statusClass = item.IsAvailable ? "status-true" : "status-false";
+
+                // Format ngày cho gọn (bỏ phần giờ phút phía sau chữ T)
+                const dateDisplay = item.Date ? item.Date.split('T')[0] : '';
+
+                const tr = `
+                    <tr>
+                        <td>${item.Id}</td>
+                        <td><b>${doctorName}</b></td>
+                        <td>${dateDisplay}</td>
+                        <td>${item.TimeSlot}</td>
+                        <td><span class="status-badge ${statusClass}">${statusText}</span></td>
+                        <td>
+                            <button class="btn-edit" onclick="startEdit(${item.Id})">Sửa</button>
+                            <button class="btn-delete" onclick="deleteItem(${item.Id})">Xóa</button>
+                        </td>
+                    </tr>
+                `;
+                tbody.innerHTML += tr;
+            });
+        }
+
+        // 3. Xử lý Lưu (Thêm mới hoặc Cập nhật)
+        async function handleSave() {
+            const id = document.getElementById('scheduleId').value;
+            const doctorId = document.getElementById('doctorId').value;
+            const date = document.getElementById('date').value;
+            const timeSlot = document.getElementById('timeSlot').value;
+            // Chuyển string 'true'/'false' sang boolean
+            const isAvailable = document.getElementById('isAvailable').value === 'true';
+
+            if (!doctorId || !date || !timeSlot) {
+                alert("Vui lòng nhập đầy đủ thông tin!");
+                return;
+            }
+
+            const payload = {
+                DoctorId: parseInt(doctorId),
+                Date: date,
+                TimeSlot: timeSlot,
+                IsAvailable: isAvailable
+            };
+
+            try {
+                let url = API_URL;
+                let method = 'POST';
+
+                if (id) { // Nếu có ID => Đang sửa
+                    url = `${API_URL}/${id}`;
+                    method = 'PUT';
+                }
+
+                const res = await fetch(url, {
+                    method: method,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (res.ok) {
+                    alert("Thành công!");
+                    resetForm();
+                    getSchedules(); // Tải lại bảng
+                } else {
+                    const err = await res.json();
+                    alert("Lỗi: " + (err.message || err.error));
+                }
+            } catch (error) {
+                console.error(error);
+                alert("Lỗi kết nối server!");
+            }
+        }
+
+        // 4. Xóa lịch
+        async function deleteItem(id) {
+            if (!confirm("Bạn có chắc chắn muốn xóa lịch này?")) return;
+
+            try {
+                const res = await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
+                if (res.ok) {
+                    getSchedules();
+                } else {
+                    alert("Không xóa được!");
+                }
+            } catch (error) {
+                alert("Lỗi kết nối!");
+            }
+        }
+
+        // 5. Chuẩn bị Sửa (Đổ dữ liệu lên form)
+        async function startEdit(id) {
+            try {
+                const res = await fetch(`${API_URL}/${id}`);
+                const item = await res.json();
+
+                document.getElementById('formTitle').innerText = `Sửa Lịch (ID: ${id})`;
+                document.getElementById('scheduleId').value = item.Id;
+                document.getElementById('doctorId').value = item.DoctorId;
+                // Cắt chuỗi để lấy yyyy-MM-dd cho input date
+                document.getElementById('date').value = item.Date.split('T')[0];
+                document.getElementById('timeSlot').value = item.TimeSlot;
+                document.getElementById('isAvailable').value = item.IsAvailable ? 'true' : 'false';
+
+                document.getElementById('btnCancel').style.display = 'inline-block';
+                window.scrollTo(0, 0); // Cuộn lên đầu trang
+            } catch (error) {
+                alert("Không lấy được thông tin!");
+            }
+        }
+
+        // 6. Reset form
+        function resetForm() {
+            document.getElementById('scheduleId').value = '';
+            document.getElementById('doctorId').value = '';
+            document.getElementById('date').value = '';
+            document.getElementById('timeSlot').value = '';
+            document.getElementById('isAvailable').value = 'true';
+            
+            document.getElementById('formTitle').innerText = 'Thêm Lịch Mới';
+            document.getElementById('btnCancel').style.display = 'none';
+        }
+
+        // Chạy khi tải trang
+        getSchedules();
+    </script>
+</body>
+</html>

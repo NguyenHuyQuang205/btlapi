@@ -1,0 +1,204 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản Lý Chuyên Khoa</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; padding: 20px; background-color: #f0f2f5; }
+        h1 { color: #1a1a1a; text-align: center; margin-bottom: 30px; }
+        
+        /* Form Styling */
+        .form-container {
+            background: white; padding: 25px; border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1); max-width: 600px; margin: 0 auto 30px;
+        }
+        .form-group { margin-bottom: 15px; }
+        
+        label { display: block; font-weight: 600; margin-bottom: 5px; color: #555; }
+        input, textarea { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box; font-size: 14px; }
+        input:focus, textarea:focus { border-color: #007bff; outline: none; }
+
+        /* Buttons */
+        .btn-save { background: #28a745; color: white; border: none; padding: 12px 20px; cursor: pointer; border-radius: 5px; width: 100%; font-size: 16px; font-weight: bold; transition: 0.3s; }
+        .btn-save:hover { background: #218838; }
+        .btn-cancel { background: #6c757d; color: white; border: none; padding: 8px 15px; cursor: pointer; border-radius: 5px; margin-top: 10px; width: 100%; display: none; }
+        
+        /* Table Styling */
+        table { width: 100%; border-collapse: collapse; background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        th, td { padding: 15px; text-align: left; border-bottom: 1px solid #eee; }
+        th { background-color: #007bff; color: white; text-transform: uppercase; font-size: 14px; }
+        tr:hover { background-color: #f8f9fa; }
+        
+        /* Actions */
+        .btn-edit { background: #ffc107; border: none; padding: 6px 12px; cursor: pointer; border-radius: 4px; color: #333; font-weight: bold; }
+        .btn-delete { background: #ff4d4d; color: white; border: none; padding: 6px 12px; cursor: pointer; border-radius: 4px; margin-left: 5px; }
+    </style>
+</head>
+<body>
+
+    <h1>QUẢN LÝ CHUYÊN KHOA</h1>
+
+    <div class="form-container">
+        <h3 id="formTitle" style="margin-top: 0;">Thêm Chuyên Khoa Mới</h3>
+        <input type="hidden" id="specialtyId"> <div class="form-group">
+            <label>Tên Chuyên Khoa:</label>
+            <input type="text" id="name" placeholder="VD: Tim mạch, Nha khoa...">
+        </div>
+
+        <div class="form-group">
+            <label>Mô tả:</label>
+            <textarea id="description" rows="3" placeholder="Mô tả chi tiết về chuyên khoa này..."></textarea>
+        </div>
+
+        <button class="btn-save" onclick="handleSave()">LƯU CHUYÊN KHOA</button>
+        <button class="btn-cancel" id="btnCancel" onclick="resetForm()">Hủy bỏ sửa</button>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th style="width: 50px;">ID</th>
+                <th style="width: 200px;">Tên Chuyên Khoa</th>
+                <th>Mô Tả</th>
+                <th style="width: 150px;">Thao tác</th>
+            </tr>
+        </thead>
+        <tbody id="tableBody">
+            </tbody>
+    </table>
+
+    <script>
+        // Đường dẫn API (Đảm bảo Backend đang chạy ở port 3000)
+        const API_URL = 'http://localhost:3000/api/specialties'; 
+
+        // 1. Hàm lấy danh sách
+        async function getList() {
+            try {
+                const res = await fetch(API_URL);
+                const data = await res.json();
+                renderTable(data);
+            } catch (error) {
+                console.error("Lỗi:", error);
+                // alert("Không kết nối được server!");
+            }
+        }
+
+        // 2. Hàm hiển thị lên bảng
+        function renderTable(list) {
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = ''; 
+
+            list.forEach(item => {
+                const tr = `
+                    <tr>
+                        <td>${item.Id}</td>
+                        <td><b>${item.Name}</b></td>
+                        <td>${item.Description}</td>
+                        <td>
+                            <button class="btn-edit" onclick="startEdit(${item.Id})">Sửa</button>
+                            <button class="btn-delete" onclick="deleteItem(${item.Id})">Xóa</button>
+                        </td>
+                    </tr>
+                `;
+                tbody.innerHTML += tr;
+            });
+        }
+
+        // 3. Xử lý Lưu (Thêm mới hoặc Cập nhật)
+        async function handleSave() {
+            const id = document.getElementById('specialtyId').value;
+            const name = document.getElementById('name').value;
+            const description = document.getElementById('description').value;
+
+            if (!name) {
+                alert("Vui lòng nhập tên chuyên khoa!");
+                return;
+            }
+
+            const payload = {
+                Name: name,
+                Description: description
+            };
+
+            try {
+                let url = API_URL;
+                let method = 'POST';
+
+                if (id) { // Nếu có ID => Đang sửa
+                    url = `${API_URL}/${id}`;
+                    method = 'PUT';
+                }
+
+                const res = await fetch(url, {
+                    method: method,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (res.ok) {
+                    alert("Thành công!");
+                    resetForm();
+                    getList();
+                } else {
+                    const err = await res.json();
+                    alert("Lỗi: " + (err.message || err.error));
+                }
+            } catch (error) {
+                console.error(error);
+                alert("Lỗi kết nối server!");
+            }
+        }
+
+        // 4. Hàm Xóa
+        async function deleteItem(id) {
+            if (!confirm("Bạn có chắc chắn muốn xóa chuyên khoa này?")) return;
+
+            try {
+                const res = await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
+                if (res.ok) {
+                    getList();
+                } else {
+                    alert("Không xóa được (Có thể do đang có bác sĩ thuộc khoa này)");
+                }
+            } catch (error) {
+                alert("Lỗi kết nối!");
+            }
+        }
+
+        // 5. Chuẩn bị form để sửa
+        async function startEdit(id) {
+            try {
+                // Gọi API lấy chi tiết
+                const res = await fetch(`${API_URL}/${id}`);
+                const item = await res.json();
+
+                // Điền dữ liệu vào form
+                document.getElementById('formTitle').innerText = `Sửa Chuyên Khoa (ID: ${id})`;
+                document.getElementById('specialtyId').value = item.Id;
+                document.getElementById('name').value = item.Name;
+                document.getElementById('description').value = item.Description;
+
+                document.getElementById('btnCancel').style.display = 'inline-block';
+                window.scrollTo(0, 0); // Cuộn lên đầu
+            } catch (error) {
+                alert("Không lấy được thông tin!");
+            }
+        }
+
+        // 6. Reset form
+        function resetForm() {
+            document.getElementById('specialtyId').value = '';
+            document.getElementById('name').value = '';
+            document.getElementById('description').value = '';
+            
+            document.getElementById('formTitle').innerText = 'Thêm Chuyên Khoa Mới';
+            document.getElementById('btnCancel').style.display = 'none';
+        }
+
+        // Chạy khi tải trang
+        getList();
+    </script>
+</body>
+</html>

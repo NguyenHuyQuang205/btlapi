@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Đăng Nhập Hệ Thống</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Segoe UI', sans-serif;
+        }
+        .login-box {
+            background: white;
+            padding: 40px;
+            border-radius: 10px;
+            box-shadow: 0 15px 25px rgba(0,0,0,0.2);
+            width: 400px;
+            text-align: center;
+        }
+        .login-box h2 { color: #27ae60; margin-bottom: 30px; }
+        .input-group { margin-bottom: 20px; text-align: left; }
+        .input-group label { display: block; margin-bottom: 5px; color: #555; }
+        .input-group input {
+            width: 100%; padding: 10px; border: 1px solid #ddd;
+            border-radius: 5px; outline: none;
+        }
+        .btn-login {
+            width: 100%; padding: 12px; background: #27ae60; color: white;
+            border: none; border-radius: 5px; cursor: pointer; font-size: 16px; font-weight: bold;
+        }
+        .btn-login:hover { background: #219150; }
+        .error-msg { color: red; font-size: 13px; margin-top: 10px; display: none; }
+        
+        /* Style cho link đăng ký */
+        .register-link { margin-top: 20px; font-size: 14px; color: #666; }
+        .register-link a { color: #27ae60; text-decoration: none; font-weight: bold; }
+        .register-link a:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+    <div class="login-box">
+        <i class="fa-solid fa-mortar-pestle" style="font-size: 50px; color: #27ae60; margin-bottom: 10px;"></i>
+        <h2>QUANG HIEU PHARMACY</h2>
+        
+        <div class="input-group">
+            <label>Email đăng nhập</label>
+            <input type="text" id="email" placeholder="admin@mail.com">
+        </div>
+        <div class="input-group">
+            <label>Mật khẩu</label>
+            <input type="password" id="password" placeholder="Nhập mật khẩu">
+        </div>
+        
+        <button class="btn-login" onclick="handleLogin()">ĐĂNG NHẬP</button>
+        <p class="error-msg" id="error-msg">Sai email hoặc mật khẩu!</p>
+
+        <div class="register-link">
+            Chưa có tài khoản? <a href="register.html">Đăng ký ngay</a>
+        </div>
+    </div>
+
+    <script>
+    async function handleLogin() {
+        // 1. Lấy dữ liệu người dùng nhập
+        const emailInput = document.getElementById('email').value.trim(); // Xóa khoảng trắng thừa
+        const passwordInput = document.getElementById('password').value.trim();
+        const errorMsg = document.getElementById('error-msg');
+
+        // Reset thông báo lỗi
+        errorMsg.style.display = 'none';
+
+        if (!emailInput || !passwordInput) {
+            alert("Vui lòng nhập đầy đủ Email và Mật khẩu!");
+            return;
+        }
+
+        try {
+            // 2. Gọi API lấy danh sách User
+            const response = await fetch('http://localhost:3000/api/users');
+            const users = await response.json();
+
+            // 3. Tìm người dùng khớp thông tin
+            const user = users.find(u => {
+                // Lấy email từ DB (chấp nhận cả u.Email hoặc u.email)
+                const dbEmail = u.Email || u.email; 
+                // Lấy mật khẩu từ DB (chấp nhận cả u.PasswordHash hoặc u.passwordHash)
+                const dbPass = u.PasswordHash || u.passwordHash || u.password;
+
+                // So sánh (Dùng === để so sánh chính xác)
+                return dbEmail === emailInput && dbPass === passwordInput;
+            });
+
+            if (user) {
+                // ĐÚNG: Lưu user và chuyển trang
+                localStorage.setItem('currentUser', JSON.stringify(user));
+                window.location.href = 'addboard.html'; 
+            } else {
+                // SAI: Báo lỗi đỏ
+                errorMsg.style.display = 'block';
+                errorMsg.innerText = "Sai email hoặc mật khẩu! Hãy kiểm tra lại.";
+            }
+        } catch (err) {
+            console.error(err);
+            alert("Lỗi kết nối Server! Đảm bảo bạn đã chạy 'node server.js'");
+        }
+    }
+</script>
+</body>
+</html>

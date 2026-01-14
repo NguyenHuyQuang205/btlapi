@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Đăng Ký Tài Khoản</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Segoe UI', sans-serif;
+        }
+        .register-box {
+            background: white;
+            padding: 40px;
+            border-radius: 10px;
+            box-shadow: 0 15px 25px rgba(0,0,0,0.2);
+            width: 400px;
+            text-align: center;
+        }
+        .register-box h2 { color: #27ae60; margin-bottom: 20px; }
+        .input-group { margin-bottom: 15px; text-align: left; }
+        .input-group label { display: block; margin-bottom: 5px; color: #555; font-size: 14px; font-weight: bold; }
+        
+        /* CSS cho ô nhập liệu và ô chọn Role */
+        .input-group input, .input-group select {
+            width: 100%; padding: 10px; border: 1px solid #ddd;
+            border-radius: 5px; outline: none; box-sizing: border-box;
+            font-size: 14px;
+        }
+
+        .btn-register {
+            width: 100%; padding: 12px; background: #27ae60; color: white;
+            border: none; border-radius: 5px; cursor: pointer; font-size: 16px; font-weight: bold; margin-top: 10px;
+        }
+        .btn-register:hover { background: #219150; }
+        .link-login { margin-top: 15px; font-size: 14px; }
+        .link-login a { color: #27ae60; text-decoration: none; font-weight: bold; }
+        .error-msg { color: red; font-size: 13px; margin-top: 10px; display: none; }
+    </style>
+</head>
+<body>
+    <div class="register-box">
+        <i class="fa-solid fa-user-plus" style="font-size: 40px; color: #27ae60; margin-bottom: 10px;"></i>
+        <h2>ĐĂNG KÝ TÀI KHOẢN</h2>
+        
+        <div class="input-group">
+            <label>Họ và Tên</label>
+            <input type="text" id="fullname" placeholder="Ví dụ: Nguyễn Văn A">
+        </div>
+        
+        <div class="input-group">
+            <label>Số điện thoại</label>
+            <input type="text" id="phone" placeholder="Nhập số điện thoại">
+        </div>
+
+        <div class="input-group">
+            <label>Email</label>
+            <input type="email" id="email" placeholder="email@mail.com">
+        </div>
+
+        <div class="input-group">
+            <label>Mật khẩu</label>
+            <input type="password" id="password" placeholder="Nhập mật khẩu">
+        </div>
+
+        <div class="input-group">
+            <label>Đăng ký với vai trò:</label>
+            <select id="role">
+                <option value="Patient">Bệnh nhân (Khách hàng)</option>
+                <option value="Doctor">Bác sĩ</option>
+                <option value="Admin">Quản trị viên (Admin)</option>
+            </select>
+        </div>
+        
+        <button class="btn-register" onclick="handleRegister()">ĐĂNG KÝ NGAY</button>
+        <p class="error-msg" id="error-msg"></p>
+        
+        <div class="link-login">
+            Đã có tài khoản? <a href="login.html">Đăng nhập ngay</a>
+        </div>
+    </div>
+
+    <script>
+        async function handleRegister() {
+            // 1. Lấy dữ liệu
+            const fullname = document.getElementById('fullname').value.trim();
+            const phone = document.getElementById('phone').value.trim();
+            const email = document.getElementById('email').value.trim();
+            const password = document.getElementById('password').value.trim();
+            const role = document.getElementById('role').value; // Lấy giá trị từ ô chọn
+            const errorMsg = document.getElementById('error-msg');
+
+            errorMsg.style.display = 'none';
+
+            if (!fullname || !phone || !email || !password) {
+                errorMsg.innerText = "Vui lòng nhập đầy đủ thông tin!";
+                errorMsg.style.display = 'block';
+                return;
+            }
+
+            try {
+                // 2. Gửi dữ liệu về Server (Đã kèm Role)
+                const dataToSend = {
+                    FullName: fullname,
+                    PhoneNumber: phone,
+                    Email: email,
+                    PasswordHash: password,
+                    Role: role // Gửi Role người dùng chọn lên Server
+                };
+
+                const response = await fetch('http://localhost:3000/api/users/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(dataToSend)
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    alert(`Đăng ký thành công tài khoản ${role}!`);
+                    window.location.href = 'login.html';
+                } else {
+                    errorMsg.innerText = result.message || "Đăng ký thất bại.";
+                    errorMsg.style.display = 'block';
+                }
+            } catch (err) {
+                console.error(err);
+                errorMsg.innerText = "Lỗi kết nối Server!";
+                errorMsg.style.display = 'block';
+            }
+        }
+    </script>
+</body>
+</html>

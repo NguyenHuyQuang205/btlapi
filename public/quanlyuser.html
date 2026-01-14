@@ -1,0 +1,256 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản Lý Người Dùng (Users)</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; padding: 20px; background-color: #f0f2f5; }
+        h1 { color: #1a1a1a; text-align: center; margin-bottom: 30px; }
+        
+        /* Form Styling */
+        .form-container {
+            background: white; padding: 25px; border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1); max-width: 800px; margin: 0 auto 30px;
+        }
+        .form-row { display: flex; gap: 15px; margin-bottom: 15px; }
+        .form-group { flex: 1; }
+        
+        label { display: block; font-weight: 600; margin-bottom: 5px; color: #555; }
+        input, select { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box; font-size: 14px; }
+        input:focus, select:focus { border-color: #007bff; outline: none; }
+
+        /* Buttons */
+        .btn-save { background: #28a745; color: white; border: none; padding: 12px 20px; cursor: pointer; border-radius: 5px; width: 100%; font-size: 16px; font-weight: bold; transition: 0.3s; }
+        .btn-save:hover { background: #218838; }
+        .btn-cancel { background: #6c757d; color: white; border: none; padding: 8px 15px; cursor: pointer; border-radius: 5px; margin-top: 10px; width: 100%; display: none; }
+        
+        /* Table Styling */
+        table { width: 100%; border-collapse: collapse; background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        th, td { padding: 15px; text-align: left; border-bottom: 1px solid #eee; }
+        th { background-color: #007bff; color: white; text-transform: uppercase; font-size: 14px; }
+        tr:hover { background-color: #f8f9fa; }
+        
+        /* Badges & Actions */
+        .role-badge { padding: 5px 10px; border-radius: 15px; font-size: 12px; font-weight: bold; color: white; }
+        .role-doctor { background-color: #17a2b8; } /* Màu xanh cyan cho Bác sĩ */
+        .role-patient { background-color: #6c757d; } /* Màu xám cho Bệnh nhân */
+        .role-admin { background-color: #dc3545; }   /* Màu đỏ cho Admin */
+
+        .btn-edit { background: #ffc107; border: none; padding: 6px 12px; cursor: pointer; border-radius: 4px; color: #333; font-weight: bold; }
+        .btn-delete { background: #ff4d4d; color: white; border: none; padding: 6px 12px; cursor: pointer; border-radius: 4px; margin-left: 5px; }
+    </style>
+</head>
+<body>
+
+    <h1>QUẢN LÝ NGƯỜI DÙNG (USERS)</h1>
+
+    <div class="form-container">
+        <h3 id="formTitle" style="margin-top: 0;">Thêm Người Dùng Mới</h3>
+        <input type="hidden" id="userId"> <div class="form-row">
+            <div class="form-group">
+                <label>Họ và Tên:</label>
+                <input type="text" id="fullName" placeholder="VD: Nguyễn Văn A">
+            </div>
+            <div class="form-group">
+                <label>Số điện thoại:</label>
+                <input type="text" id="phoneNumber" placeholder="VD: 0901234567">
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label>Email:</label>
+                <input type="email" id="email" placeholder="email@example.com">
+            </div>
+            <div class="form-group">
+                <label>Mật khẩu:</label>
+                <input type="password" id="password" placeholder="Nhập mật khẩu...">
+            </div>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 15px;">
+            <label>Vai trò (Role):</label>
+            <select id="role">
+                <option value="Patient">Patient (Bệnh nhân)</option>
+                <option value="Doctor">Doctor (Bác sĩ)</option>
+                <option value="Admin">Admin (Quản trị)</option>
+            </select>
+        </div>
+
+        <button class="btn-save" onclick="handleSave()">LƯU NGƯỜI DÙNG</button>
+        <button class="btn-cancel" id="btnCancel" onclick="resetForm()">Hủy bỏ sửa</button>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th style="width: 50px;">ID</th>
+                <th>Họ Tên</th>
+                <th>Email</th>
+                <th>SĐT</th>
+                <th>Vai Trò</th>
+                <th style="width: 150px;">Thao tác</th>
+            </tr>
+        </thead>
+        <tbody id="userTableBody">
+            </tbody>
+    </table>
+
+    <script>
+        // ĐƯỜNG DẪN API CỦA BẠN (Cần đảm bảo backend có route này)
+        const API_URL = 'http://localhost:3000/api/users'; 
+
+        // 1. Hàm lấy danh sách User
+        async function getUsers() {
+            try {
+                const res = await fetch(API_URL);
+                const users = await res.json();
+                renderTable(users);
+            } catch (error) {
+                console.error("Lỗi:", error);
+                // alert("Chưa bật backend hoặc sai đường dẫn API!");
+            }
+        }
+
+        // 2. Hàm hiển thị lên bảng
+        function renderTable(users) {
+            const tbody = document.getElementById('userTableBody');
+            tbody.innerHTML = ''; 
+
+            users.forEach(user => {
+                // Tô màu cho Role đẹp hơn
+                let roleClass = 'role-patient';
+                if (user.Role === 'Doctor') roleClass = 'role-doctor';
+                if (user.Role === 'Admin') roleClass = 'role-admin';
+
+                const tr = `
+                    <tr>
+                        <td>${user.Id}</td>
+                        <td><b>${user.FullName}</b></td>
+                        <td>${user.Email}</td>
+                        <td>${user.PhoneNumber}</td>
+                        <td><span class="role-badge ${roleClass}">${user.Role}</span></td>
+                        <td>
+                            <button class="btn-edit" onclick="startEdit(${user.Id})">Sửa</button>
+                            <button class="btn-delete" onclick="deleteUser(${user.Id})">Xóa</button>
+                        </td>
+                    </tr>
+                `;
+                tbody.innerHTML += tr;
+            });
+        }
+
+        // 3. Xử lý Lưu (Thêm mới hoặc Cập nhật)
+        async function handleSave() {
+            const id = document.getElementById('userId').value;
+            const fullName = document.getElementById('fullName').value;
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const phone = document.getElementById('phoneNumber').value;
+            const role = document.getElementById('role').value;
+
+            // Validate cơ bản
+            if (!fullName || !email) {
+                alert("Vui lòng nhập Tên và Email!");
+                return;
+            }
+
+            const payload = {
+                FullName: fullName,
+                Email: email,
+                PhoneNumber: phone,
+                Role: role,
+                // Chỉ gửi password nếu người dùng có nhập (để tránh ghi đè password rỗng khi sửa)
+                ...(password && { Password: password }) 
+            };
+
+            try {
+                let url = API_URL;
+                let method = 'POST';
+
+                if (id) { // Đang sửa
+                    url = `${API_URL}/${id}`;
+                    method = 'PUT';
+                }
+
+                const res = await fetch(url, {
+                    method: method,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (res.ok) {
+                    alert("Thành công!");
+                    resetForm();
+                    getUsers();
+                } else {
+                    const err = await res.json();
+                    alert("Lỗi: " + (err.message || JSON.stringify(err)));
+                }
+            } catch (error) {
+                console.error(error);
+                alert("Lỗi kết nối server!");
+            }
+        }
+
+        // 4. Hàm Xóa User
+        async function deleteUser(id) {
+            if (!confirm("Bạn có chắc chắn muốn xóa người dùng này?")) return;
+
+            try {
+                const res = await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
+                if (res.ok) {
+                    getUsers();
+                } else {
+                    alert("Không xóa được (có thể do user này đang liên kết với bảng khác)");
+                }
+            } catch (error) {
+                alert("Lỗi kết nối!");
+            }
+        }
+
+        // 5. Chuẩn bị form để sửa
+        async function startEdit(id) {
+            try {
+                const res = await fetch(`${API_URL}/${id}`);
+                const user = await res.json();
+
+                document.getElementById('formTitle').innerText = `Sửa User (ID: ${id})`;
+                document.getElementById('userId').value = user.Id;
+                document.getElementById('fullName').value = user.FullName;
+                document.getElementById('email').value = user.Email;
+                document.getElementById('phoneNumber').value = user.PhoneNumber;
+                document.getElementById('role').value = user.Role;
+                
+                // Không điền PasswordHash vào ô password để bảo mật
+                document.getElementById('password').value = ""; 
+                document.getElementById('password').placeholder = "Nhập mật khẩu mới (nếu muốn đổi)";
+
+                document.getElementById('btnCancel').style.display = 'inline-block';
+                document.documentElement.scrollTop = 0; // Cuộn lên đầu
+            } catch (error) {
+                alert("Không lấy được thông tin!");
+            }
+        }
+
+        // 6. Reset form
+        function resetForm() {
+            document.getElementById('userId').value = '';
+            document.getElementById('fullName').value = '';
+            document.getElementById('email').value = '';
+            document.getElementById('phoneNumber').value = '';
+            document.getElementById('password').value = '';
+            document.getElementById('password').placeholder = "Nhập mật khẩu...";
+            document.getElementById('role').value = 'Patient';
+            
+            document.getElementById('formTitle').innerText = 'Thêm Người Dùng Mới';
+            document.getElementById('btnCancel').style.display = 'none';
+        }
+
+        // Chạy khi tải trang
+        getUsers();
+    </script>
+</body>
+</html>

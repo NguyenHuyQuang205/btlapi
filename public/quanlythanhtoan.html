@@ -1,0 +1,253 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản Lý Thanh Toán</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; padding: 20px; background-color: #f0f2f5; }
+        h1 { text-align: center; color: #333; margin-bottom: 30px; }
+
+        /* Form Styling */
+        .form-container {
+            background: white; padding: 25px; border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1); max-width: 800px; margin: 0 auto 30px;
+        }
+        .form-row { display: flex; gap: 15px; margin-bottom: 15px; }
+        .form-group { flex: 1; }
+        label { display: block; font-weight: 600; margin-bottom: 5px; color: #555; }
+        input, select { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box; }
+        
+        /* Buttons */
+        .btn-save { background: #28a745; color: white; border: none; padding: 12px; width: 100%; cursor: pointer; border-radius: 5px; font-weight: bold; font-size: 16px; margin-top: 10px; }
+        .btn-save:hover { background: #218838; }
+        .btn-cancel { background: #6c757d; color: white; border: none; padding: 10px; width: 100%; cursor: pointer; border-radius: 5px; margin-top: 10px; display: none; }
+
+        /* Table Styling */
+        table { width: 100%; border-collapse: collapse; background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        th, td { padding: 12px 15px; text-align: left; border-bottom: 1px solid #eee; font-size: 14px; }
+        th { background-color: #007bff; color: white; text-transform: uppercase; }
+        tr:hover { background-color: #f8f9fa; }
+
+        /* Status & Amount Styling */
+        .amount { font-weight: bold; color: #d63384; }
+        .badge { padding: 5px 10px; border-radius: 12px; color: white; font-weight: bold; font-size: 11px; display: inline-block; }
+        
+        .status-Paid { background-color: #28a745; }      /* Đã thanh toán - Xanh lá */
+        .status-Pending { background-color: #ffc107; color: #333; } /* Chờ - Vàng */
+        .status-Refunded { background-color: #6c757d; }  /* Hoàn tiền - Xám */
+        .status-Failed { background-color: #dc3545; }    /* Thất bại - Đỏ */
+
+        /* Actions */
+        .btn-edit { background: #ffc107; border: none; padding: 5px 10px; cursor: pointer; border-radius: 3px; color: #333; font-weight: bold; }
+        .btn-delete { background: #ff4d4d; color: white; border: none; padding: 5px 10px; cursor: pointer; border-radius: 3px; margin-left: 5px; }
+    </style>
+</head>
+<body>
+
+    <h1>QUẢN LÝ THANH TOÁN (PAYMENTS)</h1>
+
+    <div class="form-container">
+        <h3 id="formTitle" style="margin-top: 0;">Tạo Thanh Toán Mới</h3>
+        <input type="hidden" id="paymentId">
+
+        <div class="form-row">
+            <div class="form-group">
+                <label>Mã Cuộc Hẹn (Appointment ID):</label>
+                <input type="number" id="appointmentId" placeholder="Nhập ID cuộc hẹn (VD: 1, 2...)">
+            </div>
+            <div class="form-group">
+                <label>Số tiền (VND):</label>
+                <input type="number" id="amount" placeholder="VD: 500000">
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label>Phương thức thanh toán:</label>
+                <select id="paymentMethod">
+                    <option value="">-- Chọn phương thức --</option>
+                    <option value="Cash">Tiền mặt (Cash)</option>
+                    <option value="Banking">Chuyển khoản (Banking)</option>
+                    <option value="Credit Card">Thẻ tín dụng (Credit Card)</option>
+                    <option value="E-Wallet">Ví điện tử (E-Wallet)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Trạng thái:</label>
+                <select id="status">
+                    <option value="Pending">Pending (Chờ thanh toán)</option>
+                    <option value="Paid">Paid (Đã thanh toán)</option>
+                    <option value="Refunded">Refunded (Hoàn tiền)</option>
+                    <option value="Failed">Failed (Thất bại)</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>Ngày thanh toán:</label>
+            <input type="date" id="paymentDate">
+        </div>
+
+        <button class="btn-save" onclick="handleSave()">LƯU THANH TOÁN</button>
+        <button class="btn-cancel" id="btnCancel" onclick="resetForm()">Hủy bỏ</button>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Mã Hẹn</th>
+                <th>Số Tiền</th>
+                <th>Phương Thức</th>
+                <th>Ngày TT</th>
+                <th>Trạng Thái</th>
+                <th>Thao tác</th>
+            </tr>
+        </thead>
+        <tbody id="tableBody">
+            </tbody>
+    </table>
+
+    <script>
+        const API_URL = 'http://localhost:3000/api/payments';
+
+        // Hàm format tiền tệ VNĐ
+        const formatCurrency = (amount) => {
+            return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount);
+        };
+
+        // 1. Lấy danh sách
+        async function getPayments() {
+            try {
+                const res = await fetch(API_URL);
+                const data = await res.json();
+                renderTable(data);
+            } catch (error) { console.error("Lỗi:", error); }
+        }
+
+        // 2. Hiển thị bảng
+        function renderTable(list) {
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = '';
+
+            list.forEach(item => {
+                // Xử lý ngày tháng
+                const dateDisplay = item.PaymentDate ? item.PaymentDate.split('T')[0] : 'N/A';
+                
+                // Xử lý phương thức (nếu null thì hiện chưa có)
+                const method = item.PaymentMethod ? item.PaymentMethod : '<span style="color:#999">Chưa chọn</span>';
+
+                const tr = `
+                    <tr>
+                        <td>${item.Id}</td>
+                        <td>#${item.AppointmentId}</td>
+                        <td class="amount">${formatCurrency(item.Amount)}</td>
+                        <td>${method}</td>
+                        <td>${dateDisplay}</td>
+                        <td><span class="badge status-${item.Status}">${item.Status}</span></td>
+                        <td>
+                            <button class="btn-edit" onclick="startEdit(${item.Id})">Sửa</button>
+                            <button class="btn-delete" onclick="deleteItem(${item.Id})">Xóa</button>
+                        </td>
+                    </tr>
+                `;
+                tbody.innerHTML += tr;
+            });
+        }
+
+        // 3. Lưu
+        async function handleSave() {
+            const id = document.getElementById('paymentId').value;
+            const appId = document.getElementById('appointmentId').value;
+            const amount = document.getElementById('amount').value;
+            const method = document.getElementById('paymentMethod').value;
+            const status = document.getElementById('status').value;
+            const date = document.getElementById('paymentDate').value;
+
+            if (!appId || !amount) {
+                alert("Vui lòng nhập Mã cuộc hẹn và Số tiền!");
+                return;
+            }
+
+            const payload = {
+                AppointmentId: parseInt(appId),
+                Amount: parseFloat(amount),
+                PaymentMethod: method || null,
+                Status: status,
+                PaymentDate: date || new Date().toISOString()
+            };
+
+            try {
+                let url = API_URL;
+                let reqMethod = 'POST';
+
+                if (id) {
+                    url = `${API_URL}/${id}`;
+                    reqMethod = 'PUT';
+                }
+
+                const res = await fetch(url, {
+                    method: reqMethod,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (res.ok) {
+                    alert("Thành công!");
+                    resetForm();
+                    getPayments();
+                } else {
+                    alert("Lỗi khi lưu!");
+                }
+            } catch (error) { alert("Lỗi kết nối!"); }
+        }
+
+        // 4. Xóa
+        async function deleteItem(id) {
+            if (!confirm("Bạn muốn xóa thanh toán này?")) return;
+            try {
+                await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
+                getPayments();
+            } catch (error) { alert("Lỗi xóa!"); }
+        }
+
+        // 5. Sửa
+        async function startEdit(id) {
+            try {
+                const res = await fetch(`${API_URL}/${id}`);
+                const item = await res.json();
+
+                document.getElementById('formTitle').innerText = `Sửa Thanh Toán (ID: ${id})`;
+                document.getElementById('paymentId').value = item.Id;
+                document.getElementById('appointmentId').value = item.AppointmentId;
+                document.getElementById('amount').value = item.Amount;
+                document.getElementById('paymentMethod').value = item.PaymentMethod;
+                document.getElementById('status').value = item.Status;
+                
+                if (item.PaymentDate) {
+                    document.getElementById('paymentDate').value = item.PaymentDate.split('T')[0];
+                }
+
+                document.getElementById('btnCancel').style.display = 'inline-block';
+                window.scrollTo(0,0);
+            } catch (error) { alert("Lỗi lấy thông tin!"); }
+        }
+
+        function resetForm() {
+            document.getElementById('paymentId').value = '';
+            document.getElementById('appointmentId').value = '';
+            document.getElementById('amount').value = '';
+            document.getElementById('paymentMethod').value = '';
+            document.getElementById('status').value = 'Pending';
+            document.getElementById('paymentDate').value = '';
+            
+            document.getElementById('formTitle').innerText = 'Tạo Thanh Toán Mới';
+            document.getElementById('btnCancel').style.display = 'none';
+        }
+
+        getPayments();
+    </script>
+</body>
+</html>

@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản Lý Tiệm Thuốc Quang Hiếu</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* --- PHẦN TRANG TRÍ (CSS) --- */
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Roboto', sans-serif; }
+        body { display: flex; height: 100vh; overflow: hidden; background-color: #f0f2f5; }
+
+        /* 1. THANH MENU BÊN TRÁI (SIDEBAR) */
+        .sidebar {
+            width: 280px;
+            background: linear-gradient(180deg, #27ae60 0%, #2ecc71 100%);
+            color: white;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 4px 0 10px rgba(0,0,0,0.1);
+            z-index: 100;
+        }
+        
+        .brand {
+            padding: 25px 20px;
+            display: flex;
+            align-items: center;
+            font-size: 22px;
+            font-weight: bold;
+            background-color: rgba(0,0,0,0.1);
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        .brand i { font-size: 32px; margin-right: 15px; color: #ecf0f1; }
+        .brand span { color: #ffffff; }
+
+        .menu-list { flex: 1; padding-top: 20px; overflow-y: auto; list-style: none; }
+        .menu-item { margin-bottom: 5px; }
+        
+        .menu-link {
+            display: flex;
+            align-items: center;
+            padding: 15px 25px;
+            color: #e8f8f5;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            font-weight: 500;
+            border-left: 5px solid transparent;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        .menu-link i { margin-right: 15px; width: 25px; text-align: center; font-size: 18px; }
+        
+        .menu-link:hover, .menu-link.active {
+            background-color: rgba(255,255,255,0.15);
+            color: white;
+            border-left: 5px solid #f1c40f;
+        }
+
+        .sidebar-footer { padding: 20px; text-align: center; font-size: 13px; color: #bdc3c7; background-color: rgba(0,0,0,0.05); }
+
+        /* 2. KHUNG NỘI DUNG BÊN PHẢI */
+        .main-container { flex: 1; display: flex; flex-direction: column; }
+        
+        .top-header {
+            height: 70px;
+            background-color: white;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 30px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+        .page-title h2 { color: #2c3e50; font-size: 24px; }
+        .user-info { display: flex; align-items: center; color: #555; font-weight: 500; }
+        .user-info i { margin-right: 10px; font-size: 20px; color: #27ae60; }
+
+        .content-area {
+            flex: 1;
+            padding: 20px;
+            background-color: #f0f2f5;
+            position: relative;
+        }
+        #content-frame {
+            width: 100%;
+            height: 100%;
+            border: none;
+            background-color: white;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+        }
+
+        .welcome-screen {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            text-align: center; color: #95a5a6;
+        }
+        .welcome-screen i { font-size: 80px; color: #dce4e3; margin-bottom: 20px; }
+        .welcome-screen h1 { color: #27ae60; margin-bottom: 10px; }
+    </style>
+    
+    <script>
+        // Kiểm tra ngay khi chưa kịp hiện nội dung trang
+        const checkUser = localStorage.getItem('currentUser');
+        if (!checkUser) {
+            // Nếu chưa đăng nhập -> Đuổi về trang login.html ngay lập tức
+            window.location.href = 'login.html';
+        }
+    </script>
+</head>
+<body>
+    
+    <nav class="sidebar">
+        <div class="brand">
+            <i class="fa-solid fa-mortar-pestle"></i>
+            <div>
+                <div style="font-size: 14px; opacity: 0.8;">Hệ thống quản lý</div>
+                <span>Quang Hiếu Pharmacy</span>
+            </div>
+        </div>
+
+        <ul class="menu-list">
+            
+            <li class="menu-item" id="menu-user">
+                <div class="menu-link" onclick="loadPage(this, 'quanlyuser.html')">
+                    <i class="fa-solid fa-users-gear"></i> User
+                </div>
+            </li>
+
+            <li class="menu-item" id="menu-doctor">
+                <div class="menu-link" onclick="loadPage(this, 'quanlybacsi.html')">
+                    <i class="fa-solid fa-user-doctor"></i> Doctor
+                </div>
+            </li>
+
+            <li class="menu-item" id="menu-specialty">
+                <div class="menu-link" onclick="loadPage(this, 'quanlychuyenkhoa.html')">
+                    <i class="fa-solid fa-stethoscope"></i> Specialties
+                </div>
+            </li>
+
+            <li class="menu-item" style="border-top: 1px solid rgba(255,255,255,0.1); margin-top: 15px; padding-top: 15px;">
+                <div style="padding-left: 25px; font-size: 12px; text-transform: uppercase; opacity: 0.6; margin-bottom: 10px;">Nghiệp vụ phòng khám</div>
+            </li>
+
+            <li class="menu-item" id="menu-schedule">
+                <div class="menu-link" onclick="loadPage(this, 'quanlylichkham.html')">
+                    <i class="fa-solid fa-calendar-days"></i> Schedules
+                </div>
+            </li>
+
+            <li class="menu-item" id="menu-appointment">
+                <div class="menu-link" onclick="loadPage(this, 'quanlycuochen.html')">
+                    <i class="fa-regular fa-calendar-check"></i> Appointments
+                </div>
+            </li>
+
+            <li class="menu-item" id="menu-prescription">
+                <div class="menu-link" onclick="loadPage(this, 'quanlydonthuoc.html')">
+                    <i class="fa-solid fa-file-prescription"></i> Prescriptions
+                </div>
+            </li>
+
+            <li class="menu-item" id="menu-payment">
+                <div class="menu-link" onclick="loadPage(this, 'quanlythanhtoan.html')">
+                    <i class="fa-solid fa-cash-register"></i> Payments
+                </div>
+            </li>
+
+        </ul>
+        <div class="sidebar-footer">
+            &copy; 2025 Quang Hieu Pharmacy. <br>Developed by You.
+        </div>
+    </nav>
+
+    <main class="main-container">
+        <header class="top-header">
+            <div class="page-title">
+                <h2 id="current-page-title">Trang Chủ</h2>
+            </div>
+            
+            <div class="user-info" onclick="logout()" style="cursor: pointer;" title="Bấm để đăng xuất">
+                <i class="fa-solid fa-circle-user"></i>
+                <span id="display-name">Xin chào, Admin</span>
+                
+                <span style="font-size: 13px; color: #e74c3c; margin-left: 10px; font-weight: bold;">
+                    <i class="fa-solid fa-right-from-bracket"></i> Đăng xuất
+                </span>
+            </div>
+        </header>
+
+        <div class="content-area">
+            <iframe id="content-frame" src="about:blank"></iframe>
+            
+            <div class="welcome-screen" id="welcome-msg">
+                <i class="fa-solid fa-heart-pulse"></i>
+                <h1>Chào mừng trở lại!</h1>
+                <p>Vui lòng chọn một chức năng từ menu bên trái để bắt đầu làm việc.</p>
+            </div>
+        </div>
+    </main>
+
+    <script>
+    // --- 1. LẤY THÔNG TIN NGƯỜI DÙNG ---
+    const user = JSON.parse(localStorage.getItem('currentUser'));
+
+    if (user) {
+        // Hiển thị tên
+        document.getElementById('display-name').innerText = "Xin chào, " + user.FullName;
+
+        // --- BẮT ĐẦU PHÂN QUYỀN (QUAN TRỌNG) ---
+        const role = user.Role; // Lấy quyền: Admin, Doctor, hoặc Patient
+
+        // TRƯỜNG HỢP 1: NẾU LÀ BÁC SĨ (Doctor)
+        if (role === 'Doctor') {
+            // Bác sĩ không cần quản lý tài khoản người khác -> Ẩn
+            if(document.getElementById('menu-user')) 
+                document.getElementById('menu-user').style.display = 'none';
+            
+            // Bác sĩ không được tự sửa thông tin bác sĩ khác -> Ẩn
+            if(document.getElementById('menu-doctor')) 
+                document.getElementById('menu-doctor').style.display = 'none';
+
+            // Bác sĩ không sửa chuyên khoa -> Ẩn
+            if(document.getElementById('menu-specialty')) 
+                document.getElementById('menu-specialty').style.display = 'none';
+            
+            // Còn lại (Lịch khám, Cuộc hẹn, Đơn thuốc) -> Vẫn hiện bình thường
+        }
+
+        // TRƯỜNG HỢP 2: NẾU LÀ BỆNH NHÂN (Patient)
+        if (role === 'Patient') {
+            // Bệnh nhân bị hạn chế rất nhiều, ẩn gần hết
+            if(document.getElementById('menu-user')) document.getElementById('menu-user').style.display = 'none';
+            if(document.getElementById('menu-doctor')) document.getElementById('menu-doctor').style.display = 'none';
+            if(document.getElementById('menu-specialty')) document.getElementById('menu-specialty').style.display = 'none';
+            
+            // Bệnh nhân không được sửa lịch làm việc của bác sĩ -> Ẩn
+            if(document.getElementById('menu-schedule')) document.getElementById('menu-schedule').style.display = 'none';
+
+            // Chỉ để lại: Cuộc hẹn (để xem lịch hẹn), Đơn thuốc (xem thuốc mình), Thanh toán.
+        }
+        
+        // TRƯỜNG HỢP 3: ADMIN -> Không làm gì cả (Hiện tất cả)
+    }
+
+    // --- CÁC HÀM CŨ GIỮ NGUYÊN ---
+    function loadPage(clickedElement, fileName) {
+        const links = document.querySelectorAll('.menu-link');
+        links.forEach(link => link.classList.remove('active'));
+        clickedElement.classList.add('active');
+
+        const titleText = clickedElement.childNodes[2].textContent.trim();
+        document.getElementById('current-page-title').textContent = titleText;
+        document.getElementById('welcome-msg').style.display = 'none';
+
+        const iframe = document.getElementById('content-frame');
+        iframe.src = fileName;
+        iframe.style.display = 'block';
+    }
+
+    function logout() {
+        if(confirm('Bạn có chắc chắn muốn đăng xuất không?')) {
+            localStorage.removeItem('currentUser');
+            window.location.href = 'login.html'; 
+        }
+    }
+    </script>
+</body>
+</html>

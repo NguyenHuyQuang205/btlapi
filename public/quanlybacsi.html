@@ -1,0 +1,224 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản Lý Bác Sĩ</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; background-color: #f4f4f4; }
+        h1 { color: #333; text-align: center; }
+        
+        /* Form Styling */
+        .form-container {
+            background: white; padding: 20px; border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1); max-width: 600px; margin: 0 auto 30px;
+        }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; font-weight: bold; margin-bottom: 5px; }
+        input, textarea { width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box; }
+        button.btn-save { background: #28a745; color: white; border: none; padding: 10px 20px; cursor: pointer; border-radius: 4px; width: 100%; }
+        button.btn-save:hover { background: #218838; }
+        button.btn-cancel { background: #6c757d; color: white; border: none; padding: 5px 10px; cursor: pointer; border-radius: 4px; margin-top: 10px; display: none; }
+
+        /* Table Styling */
+        table { width: 100%; border-collapse: collapse; background: white; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
+        th, td { padding: 12px; border: 1px solid #ddd; text-align: left; }
+        th { background-color: #007bff; color: white; }
+        
+        /* Action Buttons */
+        .btn-edit { background: #ffc107; border: none; padding: 5px 10px; cursor: pointer; border-radius: 3px; }
+        .btn-delete { background: #dc3545; color: white; border: none; padding: 5px 10px; cursor: pointer; border-radius: 3px; margin-left: 5px; }
+    </style>
+</head>
+<body>
+
+    <h1>QUẢN LÝ BÁC SĨ</h1>
+
+    <div class="form-container">
+        <h3 id="formTitle">Thêm Bác Sĩ Mới</h3>
+        <input type="hidden" id="doctorId"> <div class="form-group">
+            <label>ID Người dùng (User ID):</label>
+            <input type="number" id="userId" placeholder="Nhập ID User (VD: 1, 2...)">
+        </div>
+
+        <div class="form-group">
+            <label>ID Chuyên khoa (Specialty ID):</label>
+            <input type="number" id="specialtyId" placeholder="Nhập ID Chuyên khoa (VD: 6...)">
+        </div>
+
+        <div class="form-group">
+            <label>Số năm kinh nghiệm:</label>
+            <input type="number" id="experienceYears" placeholder="VD: 5">
+        </div>
+
+        <div class="form-group">
+            <label>Giới thiệu (Bio):</label>
+            <textarea id="bio" rows="3" placeholder="Mô tả về bác sĩ..."></textarea>
+        </div>
+
+        <button class="btn-save" onclick="handleSave()">LƯU THÔNG TIN</button>
+        <button class="btn-cancel" id="btnCancel" onclick="resetForm()">Hủy bỏ sửa</button>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Tên Bác Sĩ (User)</th>
+                <th>Chuyên Khoa</th>
+                <th>Kinh Nghiệm</th>
+                <th>Thao tác</th>
+            </tr>
+        </thead>
+        <tbody id="doctorTableBody">
+            </tbody>
+    </table>
+
+    <script>
+        const API_URL = 'http://localhost:3000/api/doctors';
+
+        // 1. Hàm lấy danh sách bác sĩ
+        async function getDoctors() {
+            try {
+                const res = await fetch(API_URL);
+                const data = await res.json();
+                renderTable(data);
+            } catch (error) {
+                console.error("Lỗi lấy danh sách:", error);
+                alert("Không kết nối được server!");
+            }
+        }
+
+        // 2. Hàm hiển thị dữ liệu lên bảng
+        function renderTable(doctors) {
+            const tbody = document.getElementById('doctorTableBody');
+            tbody.innerHTML = ''; // Xóa bảng cũ
+
+            doctors.forEach(doc => {
+                // Xử lý hiển thị tên User và tên Chuyên khoa an toàn (nếu null thì hiện N/A)
+                const userName = doc.User ? doc.User.FullName : `User ID: ${doc.UserId}`;
+                const specialtyName = doc.Specialty ? doc.Specialty.Name : `Spec ID: ${doc.SpecialtyId}`;
+
+                const tr = `
+                    <tr>
+                        <td>${doc.Id}</td>
+                        <td><b>${userName}</b></td>
+                        <td>${specialtyName}</td>
+                        <td>${doc.ExperienceYears} năm</td>
+                        <td>
+                            <button class="btn-edit" onclick="startEdit(${doc.Id})">Sửa</button>
+                            <button class="btn-delete" onclick="deleteDoctor(${doc.Id})">Xóa</button>
+                        </td>
+                    </tr>
+                `;
+                tbody.innerHTML += tr;
+            });
+        }
+
+        // 3. Hàm Xử lý khi bấm nút LƯU
+        async function handleSave() {
+            const id = document.getElementById('doctorId').value;
+            const userId = document.getElementById('userId').value;
+            const specialtyId = document.getElementById('specialtyId').value;
+            const exp = document.getElementById('experienceYears').value;
+            const bio = document.getElementById('bio').value;
+
+            // Kiểm tra dữ liệu
+            if (!userId || !specialtyId) {
+                alert("Vui lòng nhập User ID và Specialty ID!");
+                return;
+            }
+
+            const payload = {
+                UserId: parseInt(userId),
+                SpecialtyId: parseInt(specialtyId),
+                ExperienceYears: parseInt(exp),
+                Bio: bio
+            };
+
+            try {
+                let url = API_URL;
+                let method = 'POST';
+
+                // Nếu có ID (đang sửa) thì đổi URL và Method
+                if (id) {
+                    url = `${API_URL}/${id}`;
+                    method = 'PUT';
+                }
+
+                const res = await fetch(url, {
+                    method: method,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (res.ok) {
+                    alert("Thành công!");
+                    resetForm();
+                    getDoctors(); // Tải lại danh sách
+                } else {
+                    const err = await res.json();
+                    alert("Lỗi: " + (err.message || err.error));
+                }
+            } catch (error) {
+                console.error(error);
+                alert("Lỗi kết nối!");
+            }
+        }
+
+        // 4. Hàm xóa bác sĩ
+        async function deleteDoctor(id) {
+            if (!confirm("Bạn có chắc chắn muốn xóa bác sĩ này?")) return;
+
+            try {
+                const res = await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
+                if (res.ok) {
+                    alert("Đã xóa!");
+                    getDoctors();
+                } else {
+                    alert("Không xóa được!");
+                }
+            } catch (error) {
+                alert("Lỗi kết nối!");
+            }
+        }
+
+        // 5. Hàm chuẩn bị Sửa (Đổ dữ liệu lên form)
+        async function startEdit(id) {
+            // Gọi API lấy chi tiết 1 bác sĩ để điền vào ô
+            try {
+                const res = await fetch(`${API_URL}/${id}`);
+                const doc = await res.json();
+
+                document.getElementById('formTitle').innerText = `Sửa Bác Sĩ (ID: ${id})`;
+                document.getElementById('doctorId').value = doc.Id;
+                document.getElementById('userId').value = doc.UserId;
+                document.getElementById('specialtyId').value = doc.SpecialtyId;
+                document.getElementById('experienceYears').value = doc.ExperienceYears;
+                document.getElementById('bio').value = doc.Bio;
+
+                document.getElementById('btnCancel').style.display = 'inline-block';
+                window.scrollTo(0, 0); // Cuộn lên đầu trang
+            } catch (error) {
+                alert("Không lấy được thông tin chi tiết!");
+            }
+        }
+
+        // 6. Hàm Reset form về trạng thái Thêm mới
+        function resetForm() {
+            document.getElementById('doctorId').value = '';
+            document.getElementById('userId').value = '';
+            document.getElementById('specialtyId').value = '';
+            document.getElementById('experienceYears').value = '';
+            document.getElementById('bio').value = '';
+            
+            document.getElementById('formTitle').innerText = 'Thêm Bác Sĩ Mới';
+            document.getElementById('btnCancel').style.display = 'none';
+        }
+
+        // Chạy hàm lấy danh sách khi trang vừa tải xong
+        getDoctors();
+    </script>
+</body>
+</html>
